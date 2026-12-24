@@ -19,6 +19,7 @@ datasource db {
 enum Role {
   ADMIN
   EDITOR
+  CREATOR
 }
 
 enum RequestStatus {
@@ -58,6 +59,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  creator Creator?
+
   @@map("admin_users")
 }
 
@@ -68,6 +71,11 @@ model User {
 model Creator {
   id          String  @id @default(cuid())
   slug        String  @unique
+
+  // Optional owner account — set when a creator self-registers.
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   firstName   String
   lastName    String
   displayName String

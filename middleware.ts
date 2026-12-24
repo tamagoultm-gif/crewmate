@@ -6,27 +6,49 @@ import { authConfig } from "@/lib/auth.config";
 const { auth } = NextAuth(authConfig);
 
 /**
- * Protects the entire /admin area (except the login page).
- * Unauthenticated users are redirected to /admin/login.
+ * Protects:
+ *  - /admin      → ADMIN (or EDITOR) only; others bounced to login/dashboard.
+ *  - /dashboard  → any logged-in creator; otherwise to /login.
  */
 export default auth((req) => {
   const { pathname } = req.nextUrl;
-  const isLogin = pathname === "/admin/login";
-  const isLoggedIn = !!req.auth;
+  const origin = req.nextUrl.origin;
+  const session = req.auth;
+  const isLoggedIn = !!session;
+  const role = (session?.user as { role?: string } | undefined)?.role;
 
-  if (pathname.startsWith("/admin") && !isLogin && !isLoggedIn) {
-    const url = new URL("/admin/login", req.nextUrl.origin);
-    url.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(url);
+  // ---- Admin area ----
+  if (pathname.startsWith("/admin")) {
+    const isLogin = pathname === "/admin/login";
+    if (isLogin) {
+      if (isLoggedIn && role === "ADMIN") return NextResponse.redirect(new URL("/admin", origin));
+      return NextResponse.next();
+    }
+    if (!isLoggedIn) {
+      const url = new URL("/admin/login", origin);
+      url.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(url);
+    }
+    // Logged in but not an admin → send creators to their studio.
+    if (role !== "ADMIN" && role !== "EDITOR") {
+      return NextResponse.redirect(new URL("/dashboard", origin));
+    }
+    return NextResponse.next();
   }
 
-  if (isLogin && isLoggedIn) {
-    return NextResponse.redirect(new URL("/admin", req.nextUrl.origin));
+  // ---- Creator dashboard ----
+  if (pathname.startsWith("/dashboard")) {
+    if (!isLoggedIn) {
+      const url = new URL("/login", origin);
+      url.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
   }
 
   return NextResponse.next();
 });
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/dashboard/:path*"],
 };

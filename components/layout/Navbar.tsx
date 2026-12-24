@@ -9,10 +9,15 @@ import { NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-export function Navbar() {
+type Account = { href: string; label: string } | null;
+
+export function Navbar({ account = null }: { account?: Account }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+
+  // Show "Become a creator" to visitors who aren't logged in.
+  const links = account ? NAV_LINKS : [...NAV_LINKS, { href: "/join", label: "Become a creator" }];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -41,7 +46,7 @@ export function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((link) => {
+          {links.map((link) => {
             const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
             return (
               <Link
@@ -67,6 +72,15 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          {account ? (
+            <Link href={account.href} className="btn-outline hidden md:inline-flex">
+              {account.label}
+            </Link>
+          ) : (
+            <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-medium text-ink/60 hover:text-ink md:inline-flex">
+              Log in
+            </Link>
+          )}
           <Link href="/contact" className="btn-primary hidden md:inline-flex">
             Start a project
             <ArrowUpRight className="h-4 w-4" />
@@ -90,7 +104,7 @@ export function Navbar() {
             className="overflow-hidden border-t border-ink/[0.06] bg-paper md:hidden"
           >
             <div className="container-page flex flex-col gap-1 py-4">
-              {NAV_LINKS.map((link, i) => (
+              {links.map((link, i) => (
                 <motion.div
                   key={link.href}
                   initial={{ opacity: 0, x: -12 }}
@@ -105,6 +119,15 @@ export function Navbar() {
                   </Link>
                 </motion.div>
               ))}
+              {account ? (
+                <Link href={account.href} className="block rounded-2xl px-4 py-3 text-base font-semibold text-ink hover:bg-ink/5">
+                  {account.label}
+                </Link>
+              ) : (
+                <Link href="/login" className="block rounded-2xl px-4 py-3 text-base font-medium text-ink/80 hover:bg-ink/5">
+                  Log in
+                </Link>
+              )}
               <Link href="/contact" className="btn-primary mt-2 justify-center">
                 Start a project
                 <ArrowUpRight className="h-4 w-4" />
