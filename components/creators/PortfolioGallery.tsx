@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Play, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { staggerItem } from "@/components/ui/Reveal";
+import { getVideoEmbed, getVideoThumbnail, isVideoItem } from "@/lib/video";
 
 type Item = {
   id: string;
@@ -18,10 +19,7 @@ type Item = {
   externalUrl: string | null;
 };
 
-const isVideo = (item: Item) =>
-  item.type === "VIDEO" ||
-  item.type === "REEL" ||
-  /\.(mp4|webm|mov)(\?|$)/i.test(item.mediaUrl);
+const isVideoFile = (u?: string | null) => !!u && /\.(mp4|webm|mov)(\?|$)/i.test(u);
 
 export function PortfolioGallery({ items }: { items: Item[] }) {
   const [active, setActive] = useState<Item | null>(null);
@@ -56,8 +54,12 @@ export function PortfolioGallery({ items }: { items: Item[] }) {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
         {shown.map((item) => {
-          const thumb = item.thumbnailUrl || item.mediaUrl;
-          const video = isVideo(item);
+          const thumb =
+            item.thumbnailUrl ||
+            getVideoThumbnail(item.externalUrl) ||
+            getVideoThumbnail(item.mediaUrl) ||
+            (!isVideoFile(item.mediaUrl) && !getVideoEmbed(item.mediaUrl) ? item.mediaUrl : null);
+          const video = isVideoItem(item);
           const tall = item.type === "REEL" || item.type === "STORY";
           return (
             <motion.button
@@ -98,21 +100,24 @@ export function PortfolioGallery({ items }: { items: Item[] }) {
         {active && (
           <div>
             <div className="relative aspect-video w-full bg-night">
-              {isVideo(active) ? (
-                active.externalUrl ? (
-                  <iframe
-                    src={active.externalUrl}
-                    title={active.title}
-                    className="h-full w-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <video src={active.mediaUrl} controls autoPlay className="h-full w-full object-contain" />
-                )
-              ) : (
-                <Image src={active.mediaUrl} alt={active.title} fill className="object-contain" sizes="80vw" />
-              )}
+              {(() => {
+                const embed = getVideoEmbed(active.externalUrl) || getVideoEmbed(active.mediaUrl);
+                if (embed) {
+                  return (
+                    <iframe
+                      src={embed}
+                      title={active.title}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
+                  );
+                }
+                if (isVideoFile(active.mediaUrl)) {
+                  return <video src={active.mediaUrl} controls autoPlay className="h-full w-full object-contain" />;
+                }
+                return <Image src={active.mediaUrl} alt={active.title} fill className="object-contain" sizes="80vw" />;
+              })()}
               <button
                 onClick={() => setActive(null)}
                 className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70"

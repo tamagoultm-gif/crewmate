@@ -33,9 +33,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 
-# uploaded media (keep the folder, ignore contents)
+# uploaded media (keep the folder, ignore ad-hoc uploads)
 /public/uploads/*
 !/public/uploads/.gitkeep
+# ...but ship the seeded creator media so it deploys with the site
+!/public/uploads/nour
+!/public/uploads/ranime
+!/public/uploads/mariem
+!/public/uploads/eya
+!/public/uploads/eya-2
+!/public/uploads/arij
 
 # local embedded db + logs
 /.pglite-data

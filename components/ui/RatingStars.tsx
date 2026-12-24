@@ -30,13 +30,19 @@ export function RatingStars({ value, count, size = "md", showValue = true, class
           ))}
         </div>
       </div>
-      {showValue && (
-        <span className="text-sm font-semibold text-ink">{value.toFixed(1)}</span>
-      )}
-      {typeof count === "number" && (
-        <span className="text-xs text-ink/50">
-          ({count} review{count === 1 ? "" : "s"})
-        </span>
+      {count === 0 ? (
+        <span className="text-xs font-semibold uppercase tracking-wide text-ink/45">New</span>
+      ) : (
+        <>
+          {showValue && (
+            <span className="text-sm font-semibold text-ink">{value.toFixed(1)}</span>
+          )}
+          {typeof count === "number" && (
+            <span className="text-xs text-ink/50">
+              ({count} review{count === 1 ? "" : "s"})
+            </span>
+          )}
+        </>
       )}
     </div>
   );

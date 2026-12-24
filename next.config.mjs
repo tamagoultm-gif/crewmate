@@ -9,6 +9,9 @@ const nextConfig = {
       { protocol: "https", hostname: "res.cloudinary.com" },
       // Vercel Blob (production uploads)
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      // YouTube video thumbnails
+      { protocol: "https", hostname: "i.ytimg.com" },
+      { protocol: "https", hostname: "img.youtube.com" },
     ],
   },
 };
