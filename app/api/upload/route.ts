@@ -2,15 +2,19 @@ import { NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
-import { put } from "@vercel/blob";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { auth } from "@/lib/auth";
 
-// Allow larger uploads (videos). Route handlers stream into memory here.
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_BYTES = 200 * 1024 * 1024; // 200 MB
 const ALLOWED_PREFIXES = ["image/", "video/"];
+
+const ALLOWED_CONTENT_TYPES = [
+  "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/heic", "image/heif",
+  "video/mp4", "video/quicktime", "video/webm", "video/x-matroska", "video/3gpp", "video/mpeg",
+];
 
 const EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -25,6 +29,38 @@ const EXT: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
+  const contentType = req.headers.get("content-type") || "";
+
+  // ---- Production: direct browser → Vercel Blob (no 4.5MB function limit) ----
+  // The client (@vercel/blob/client `upload`) posts a JSON handshake here to get a
+  // short-lived token, then streams the file straight to Blob storage.
+  if (contentType.includes("application/json")) {
+    const body = (await req.json()) as HandleUploadBody;
+    try {
+      const json = await handleUpload({
+        body,
+        request: req,
+        onBeforeGenerateToken: async () => {
+          const session = await auth();
+          if (!session?.user) throw new Error("You must be logged in to upload.");
+          return {
+            allowedContentTypes: ALLOWED_CONTENT_TYPES,
+            maximumSizeInBytes: MAX_BYTES,
+            addRandomSuffix: true,
+          };
+        },
+        onUploadCompleted: async () => {
+          // Nothing to do — the client already has the final URL.
+        },
+      });
+      return NextResponse.json(json);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Upload failed";
+      return NextResponse.json({ error: msg }, { status: 400 });
+    }
+  }
+
+  // ---- Local development: write to /public/uploads (small files only) ----
   const session = await auth();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,7 +71,6 @@ export async function POST(req: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
-
   if (!ALLOWED_PREFIXES.some((p) => file.type.startsWith(p))) {
     return NextResponse.json({ error: "Only images and videos are allowed" }, { status: 415 });
   }
@@ -47,16 +82,6 @@ export async function POST(req: Request) {
   const filename = `${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
   const kind = file.type.startsWith("video/") ? "video" : "image";
 
-  // Production: store on Vercel Blob (persistent cloud storage).
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`uploads/${filename}`, file, {
-      access: "public",
-      contentType: file.type,
-    });
-    return NextResponse.json({ url: blob.url, kind, type: file.type });
-  }
-
-  // Local development: store under /public/uploads.
   const uploadsDir = path.join(process.cwd(), "public", "uploads");
   await mkdir(uploadsDir, { recursive: true });
   const bytes = Buffer.from(await file.arrayBuffer());

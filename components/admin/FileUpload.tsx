@@ -40,16 +40,43 @@ export function FileUpload({
     setError("");
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      setUrl(data.url);
-      setKind(data.kind);
-      onUploaded?.({ url: data.url, kind: data.kind });
+      const host = typeof window !== "undefined" ? window.location.hostname : "";
+      const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
+      const fileKind: "image" | "video" =
+        (file.type || "").startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name)
+          ? "video"
+          : "image";
+
+      if (isLocal) {
+        // Local dev: small multipart upload to the filesystem route.
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Upload failed");
+        setUrl(data.url);
+        setKind(data.kind);
+        onUploaded?.({ url: data.url, kind: data.kind });
+      } else {
+        // Production: upload straight to Vercel Blob (handles large videos).
+        const { upload } = await import("@vercel/blob/client");
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "_") || "file";
+        const blob = await upload(`uploads/${Date.now()}-${safeName}`, file, {
+          access: "public",
+          handleUploadUrl: "/api/upload",
+          contentType: file.type || undefined,
+          multipart: true,
+        });
+        setUrl(blob.url);
+        setKind(fileKind);
+        onUploaded?.({ url: blob.url, kind: fileKind });
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed");
+      const raw = e instanceof Error ? e.message : "Upload failed";
+      const friendly = /token|BLOB_READ_WRITE_TOKEN|not.*configured/i.test(raw)
+        ? "Uploads aren't set up on the live site yet. (Admin: add Vercel Blob storage.)"
+        : raw;
+      setError(friendly);
     } finally {
       setUploading(false);
     }
