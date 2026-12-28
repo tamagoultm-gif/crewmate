@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { projectRequestSchema, contactSchema, fieldErrors } from "@/lib/validations";
+import { projectRequestSchema, contactSchema, creatorRequestSchema, fieldErrors } from "@/lib/validations";
 import { notifyNewRequest, confirmRequestToClient, notifyNewContact } from "@/lib/email";
 
 export type ActionState = {
@@ -91,6 +91,64 @@ export async function submitProjectRequest(
   ]);
 
   return { ok: true, message: "Your project request has been sent. We'll be in touch shortly." };
+}
+
+/** Quick "work with this creator" request — single creator, phone-first, no email. Goes straight to admin. */
+export async function submitCreatorRequest(
+  creatorId: string,
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const parsed = creatorRequestSchema.safeParse({
+    firstName: formData.get("firstName"),
+    lastName: formData.get("lastName"),
+    phone: formData.get("phone"),
+    reason: formData.get("reason"),
+  });
+
+  if (!parsed.success) {
+    return { ok: false, message: "Please check the highlighted fields.", errors: fieldErrors(parsed.error) };
+  }
+
+  const data = parsed.data;
+
+  const creator = await prisma.creator.findFirst({
+    where: { id: creatorId, active: true },
+    select: { id: true, displayName: true },
+  });
+  if (!creator) {
+    return { ok: false, message: "This creator is no longer available." };
+  }
+
+  const request = await prisma.projectRequest.create({
+    data: {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: "",
+      phone: data.phone,
+      description: data.reason,
+      creatorsCount: 1,
+      status: "NEW",
+      selectedCreators: { create: [{ creatorId: creator.id }] },
+    },
+  });
+
+  // Notify the admin (no client email on this quick flow, so no client confirmation).
+  await Promise.allSettled([
+    notifyNewRequest({
+      id: request.id,
+      name: `${data.firstName} ${data.lastName}`,
+      email: "",
+      phone: data.phone,
+      description: data.reason,
+      creators: [creator.displayName],
+    }),
+  ]);
+
+  return {
+    ok: true,
+    message: "Thanks! Your request was sent to the Crewmate team. We'll get back to you shortly.",
+  };
 }
 
 /** Submit a general contact message. */

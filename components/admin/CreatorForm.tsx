@@ -152,7 +152,7 @@ export function CreatorForm({ creator, services }: { creator?: CreatorData; serv
           <Text label="Instagram URL" name="instagram" defaultValue={creator?.instagram} />
           <Text label="TikTok URL" name="tiktok" defaultValue={creator?.tiktok} />
           <Text label="YouTube URL" name="youtube" defaultValue={creator?.youtube} />
-          <Text label="Website URL" name="website" defaultValue={creator?.website} />
+          <Text label="Website / Facebook link" name="website" defaultValue={creator?.website} />
         </div>
       </section>
 

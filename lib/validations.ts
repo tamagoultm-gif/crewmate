@@ -35,6 +35,16 @@ export const projectRequestSchema = z.object({
 
 export type ProjectRequestInput = z.infer<typeof projectRequestSchema>;
 
+// --- Quick "work with this creator" request (single creator, no email) ---
+export const creatorRequestSchema = z.object({
+  firstName: z.string().min(1, "First name is required").max(80),
+  lastName: z.string().min(1, "Last name is required").max(80),
+  phone: z.string().min(6, "A phone / WhatsApp number is required").max(40),
+  reason: z.string().min(5, "Please tell us why you want to work together (min 5 characters)").max(4000),
+});
+
+export type CreatorRequestInput = z.infer<typeof creatorRequestSchema>;
+
 // --- Contact message ---
 export const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(120),

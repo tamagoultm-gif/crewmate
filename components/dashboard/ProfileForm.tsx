@@ -98,12 +98,15 @@ export function ProfileForm({ creator, services }: { creator: CreatorData; servi
 
       <section className="card p-6">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/50">Contact & socials</h2>
+        <p className="mt-1 text-xs text-ink/50">
+          🔒 Private — these are only visible to the Crewmate team, never shown on your public profile.
+        </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Text label="Phone" name="phone" defaultValue={creator.phone} />
           <Text label="Instagram URL" name="instagram" defaultValue={creator.instagram} />
           <Text label="TikTok URL" name="tiktok" defaultValue={creator.tiktok} />
           <Text label="YouTube URL" name="youtube" defaultValue={creator.youtube} />
-          <Text label="Website URL" name="website" defaultValue={creator.website} full />
+          <Text label="Website / Facebook link" name="website" defaultValue={creator.website} full />
         </div>
       </section>
 

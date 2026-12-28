@@ -129,13 +129,25 @@ export default async function RequestDetail({ params }: { params: Params }) {
               <Row icon={Building2} label="Company" value={req.company} />
             </div>
             <div className="mt-4 flex flex-col gap-2">
-              <a href={`mailto:${req.email}`} className="btn-primary w-full justify-center">
-                <Mail className="h-4 w-4" /> Reply by email
-              </a>
-              {req.phone && (
-                <a href={`tel:${req.phone}`} className="btn-outline w-full justify-center">
-                  <Phone className="h-4 w-4" /> Call
+              {req.email && (
+                <a href={`mailto:${req.email}`} className="btn-primary w-full justify-center">
+                  <Mail className="h-4 w-4" /> Reply by email
                 </a>
+              )}
+              {req.phone && (
+                <>
+                  <a
+                    href={`https://wa.me/${req.phone.replace(/[^0-9]/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary w-full justify-center bg-emerald-500 hover:bg-emerald-600"
+                  >
+                    <Phone className="h-4 w-4" /> WhatsApp
+                  </a>
+                  <a href={`tel:${req.phone}`} className="btn-outline w-full justify-center">
+                    <Phone className="h-4 w-4" /> Call
+                  </a>
+                </>
               )}
             </div>
           </div>

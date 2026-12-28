@@ -4,9 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   MapPin,
-  Globe,
-  Instagram,
-  Youtube,
   ArrowLeft,
   Languages as LanguagesIcon,
   Check,
@@ -15,7 +12,7 @@ import { getCreatorBySlug } from "@/lib/data";
 import { RatingStars } from "@/components/ui/RatingStars";
 import { RatingDistribution } from "@/components/creators/RatingDistribution";
 import { PortfolioGallery } from "@/components/creators/PortfolioGallery";
-import { SelectButton } from "@/components/selection/SelectButton";
+import { WorkRequestButton } from "@/components/community/WorkRequestButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { Reveal, StaggerGroup } from "@/components/ui/Reveal";
 import { formatDate } from "@/lib/utils";
@@ -45,30 +42,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-const TikTokIcon = (props: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={props.className}>
-    <path d="M16.5 3c.3 2.1 1.6 3.6 3.7 3.8v2.4c-1.3.1-2.5-.3-3.7-1v5.6c0 3.6-2.6 5.9-5.7 5.9-2.9 0-5.1-2.1-5.1-4.9 0-3 2.5-5 5.4-4.7v2.5c-.4-.1-.9-.2-1.3-.1-1.3.2-2.1 1.1-2 2.4.1 1.3 1 2.2 2.4 2.2 1.5 0 2.4-1.1 2.4-2.7V3h3.9z" />
-  </svg>
-);
-
 export default async function CreatorProfilePage({ params }: { params: Params }) {
   const { slug } = await params;
   const creator = await getCreatorBySlug(slug);
   if (!creator || !creator.active) notFound();
 
-  const socials = [
-    creator.instagram && { href: creator.instagram, icon: Instagram, label: "Instagram" },
-    creator.tiktok && { href: creator.tiktok, icon: TikTokIcon, label: "TikTok" },
-    creator.youtube && { href: creator.youtube, icon: Youtube, label: "YouTube" },
-    creator.website && { href: creator.website, icon: Globe, label: "Website" },
-  ].filter(Boolean) as { href: string; icon: React.ElementType; label: string }[];
-
-  const selectData = {
+  // Social / contact links are intentionally NOT shown publicly — clients go
+  // through the Crewmate team. Admins still see them in the dashboard.
+  const workData = {
     id: creator.id,
-    slug: creator.slug,
+    firstName: creator.firstName,
     displayName: creator.displayName,
-    avatarUrl: creator.avatarUrl,
-    profession: creator.profession,
   };
 
   return (
@@ -116,19 +100,7 @@ export default async function CreatorProfilePage({ params }: { params: Params })
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {socials.map((s) => (
-              <a
-                key={s.label}
-                href={s.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.label}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/10 bg-paper-card text-ink/60 transition hover:border-ink/30 hover:text-ink"
-              >
-                <s.icon className="h-4 w-4" />
-              </a>
-            ))}
-            <SelectButton creator={selectData} variant="profile" />
+            <WorkRequestButton creator={workData} variant="profile" />
           </div>
         </div>
 
@@ -234,14 +206,11 @@ export default async function CreatorProfilePage({ params }: { params: Params })
             <div className="rounded-3xl bg-night p-6 text-white">
               <h3 className="font-semibold">Ready to collaborate?</h3>
               <p className="mt-1.5 text-sm text-white/70">
-                Add {creator.firstName} to your project and send a request to the Crewmate team.
+                Send a request to the Crewmate team and we&apos;ll connect you with {creator.firstName}.
               </p>
               <div className="mt-4">
-                <SelectButton creator={selectData} variant="profile" className="w-full justify-center" />
+                <WorkRequestButton creator={workData} variant="profile" className="w-full justify-center" />
               </div>
-              <Link href="/contact" className="mt-2 block text-center text-sm text-white/60 hover:text-white">
-                Go to request form →
-              </Link>
             </div>
           </aside>
         </div>
