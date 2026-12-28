@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Inbox,
   Users,
+  KeyRound,
   Sparkles,
   Star,
   Mail,
@@ -24,6 +25,7 @@ const LINKS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/requests", label: "Requests", icon: Inbox },
   { href: "/admin/creators", label: "Creators", icon: Users },
+  { href: "/admin/creators/logins", label: "Creator logins", icon: KeyRound },
   { href: "/admin/services", label: "Services", icon: Sparkles },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
   { href: "/admin/contacts", label: "Contacts", icon: Mail },
@@ -34,10 +36,18 @@ export function Sidebar({ email }: { email?: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
+  // Pick the single best-matching link (longest href) so nested routes like
+  // /admin/creators/logins highlight only their own entry, not /admin/creators.
+  const matches = (href: string, exact?: boolean) =>
+    exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+  const activeHref = LINKS.filter((l) => matches(l.href, l.exact)).sort(
+    (a, b) => b.href.length - a.href.length
+  )[0]?.href;
+
   const nav = (
     <nav className="flex flex-1 flex-col gap-1">
       {LINKS.map((l) => {
-        const active = l.exact ? pathname === l.href : pathname.startsWith(l.href);
+        const active = l.href === activeHref;
         return (
           <Link
             key={l.href}

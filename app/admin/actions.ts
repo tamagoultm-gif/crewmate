@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomBytes } from "crypto";
+import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { creatorSchema, requestStatusSchema, contactStatusSchema, fieldErrors } from "@/lib/validations";
@@ -12,6 +14,92 @@ async function requireAdmin() {
   const session = await auth();
   if (!session?.user) throw new Error("Unauthorized");
   return session.user;
+}
+
+/** Only ADMIN/EDITOR (not a creator) may manage logins. Re-checks the role in the DB. */
+async function requireStaff() {
+  const user = await requireAdmin();
+  const me = user.id
+    ? await prisma.user.findUnique({ where: { id: user.id as string }, select: { role: true } })
+    : null;
+  if (!me || (me.role !== "ADMIN" && me.role !== "EDITOR")) throw new Error("Forbidden");
+  return user;
+}
+
+/** Readable password with no ambiguous characters (no 0/O/1/l/I). */
+function generatePassword(len = 10) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = randomBytes(len);
+  let out = "";
+  for (let i = 0; i < len; i++) out += chars[bytes[i] % chars.length];
+  return out;
+}
+
+export type CreatorLoginState = { ok: boolean; email?: string; password?: string; message?: string };
+
+/**
+ * Create a login for a creator that has none, or reset the password of an
+ * existing one. Returns the email + a one-time plaintext password to hand over.
+ */
+export async function setCreatorLogin(
+  creatorId: string,
+  _prev: CreatorLoginState,
+  _formData: FormData
+): Promise<CreatorLoginState> {
+  try {
+    await requireStaff();
+  } catch {
+    return { ok: false, message: "Only admins can manage logins." };
+  }
+
+  const creator = await prisma.creator.findUnique({
+    where: { id: creatorId },
+    select: {
+      id: true,
+      slug: true,
+      displayName: true,
+      email: true,
+      userId: true,
+      user: { select: { id: true, email: true } },
+    },
+  });
+  if (!creator) return { ok: false, message: "Creator not found." };
+
+  const password = generatePassword();
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  // Existing login → just reset the password.
+  if (creator.user) {
+    await prisma.user.update({
+      where: { id: creator.user.id },
+      data: { passwordHash, role: "CREATOR" },
+    });
+    revalidatePath("/admin/creators/logins");
+    return { ok: true, email: creator.user.email, password, message: "Password reset." };
+  }
+
+  // No login yet → create one. Prefer the creator's own email, else a studio address.
+  const email = (creator.email?.trim() || `${creator.slug}@crewmate.studio`).toLowerCase();
+  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+
+  let userId: string;
+  if (existing) {
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: { passwordHash, role: "CREATOR", name: creator.displayName },
+    });
+    userId = existing.id;
+  } else {
+    const created = await prisma.user.create({
+      data: { email, name: creator.displayName, passwordHash, role: "CREATOR" },
+      select: { id: true },
+    });
+    userId = created.id;
+  }
+
+  await prisma.creator.update({ where: { id: creator.id }, data: { userId, email } });
+  revalidatePath("/admin/creators/logins");
+  return { ok: true, email, password, message: "Login created." };
 }
 
 export type FormState = { ok: boolean; message?: string; errors?: Record<string, string> };
