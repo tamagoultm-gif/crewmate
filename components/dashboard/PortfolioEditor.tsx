@@ -59,7 +59,8 @@ export function PortfolioEditor({ items }: { items: Item[] }) {
                       setBusyId(null);
                     });
                   }}
-                  className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-rose-600 opacity-0 transition group-hover:opacity-100"
+                  aria-label="Remove"
+                  className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-rose-600 shadow transition sm:h-7 sm:w-7 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   {busyId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                 </button>

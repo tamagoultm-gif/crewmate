@@ -144,7 +144,7 @@ export function FileUpload({
                 <span className="text-sm font-medium">
                   {accept === "video" ? "Upload a video" : accept === "both" ? "Upload image or video" : "Upload an image"}
                 </span>
-                <span className="text-xs text-ink/40">Click or drag & drop — from your computer</span>
+                <span className="text-xs text-ink/40">Tap to choose from your phone, or drag & drop</span>
               </>
             )}
           </button>

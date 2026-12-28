@@ -22,9 +22,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div className="flex items-center gap-2">
             <Link
               href={`/community/${creator.slug}`}
-              className="hidden items-center gap-1.5 rounded-full border border-ink/10 bg-paper-card px-3 py-1.5 text-sm font-medium text-ink/70 hover:text-ink sm:inline-flex"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/10 bg-paper-card px-3 py-1.5 text-sm font-medium text-ink/70 hover:text-ink"
             >
-              <ExternalLink className="h-4 w-4" /> View my public profile
+              <ExternalLink className="h-4 w-4" />
+              <span className="hidden sm:inline">View my public profile</span>
             </Link>
             <ThemeToggle />
             <LogoutButton />
